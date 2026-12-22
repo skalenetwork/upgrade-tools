@@ -1,13 +1,11 @@
 import {AddressLike, ContractFactory, Transaction, isAddress} from "ethers";
 import {ethers, upgrades} from "hardhat";
+import {getTransactionTimeout, waitForTransaction} from "./transactions";
 import {DeployImplementationResponse} from "@openzeppelin/hardhat-upgrades/dist/deploy-implementation";
 import {NonceProvider} from "./nonceProvider";
 import chalk from "chalk";
 import {getContractFactoryAndUpdateManifest} from "./contractFactory";
 
-
-//                    10 minutes
-const deployTimeout = 60e4;
 
 export abstract class ProxyUpgrader {
     protected proxyAddress: AddressLike;
@@ -86,7 +84,7 @@ export abstract class ProxyUpgrader {
             contractFactory,
             {
                 "getTxResponse": true,
-                "timeout": deployTimeout,
+                "timeout": getTransactionTimeout(),
                 "txOverrides": {
                     nonce
                 },
@@ -113,10 +111,7 @@ export abstract class ProxyUpgrader {
             return response;
         }
 
-        const receipt = await response.wait();
-        if(!receipt) {
-            throw new Error(`Failed to get receipt for deployment transaction`);
-        }
+        const receipt = await waitForTransaction(response);
         if (!receipt.contractAddress) {
             throw new Error(`Failed to get contract address from deployment receipt`);
         }

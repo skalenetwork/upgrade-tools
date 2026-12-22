@@ -1,4 +1,5 @@
 import {Signer} from "ethers";
+import {waitForPendingTransactions} from "./transactions";
 
 export class NonceProvider {
     currentNonce: number;
@@ -10,6 +11,7 @@ export class NonceProvider {
     }
 
     static async createForWallet (signer: Signer) {
+        await waitForPendingTransactions(signer);
         return new NonceProvider(await signer.getNonce());
     }
 

@@ -1,9 +1,10 @@
-import {Manifest, hashBytecode, isDevelopmentNetwork} from "@openzeppelin/upgrades-core";
+import {Manifest, hashBytecode} from "@openzeppelin/upgrades-core";
 import {artifacts, ethers} from "hardhat";
 import {NonceProvider} from "./nonceProvider";
 import {SkaleManifestData} from "./types/SkaleManifestData";
 import {promises as fs} from "fs";
 import {getLibrariesNames} from "./contractFactory";
+import {waitForTransaction} from "./transactions";
 
 
 interface LibraryArtifacts {
@@ -14,11 +15,15 @@ const deployLibrary = async (
     libraryName: string,
     nonceProvider: NonceProvider
 ) => {
+    const [deployer] = await ethers.getSigners();
     const Library = await ethers.getContractFactory(libraryName);
-    const library = await Library.
-        deploy({"nonce": nonceProvider.reserveNonce()});
-    await library.waitForDeployment()
-    return await library.getAddress();
+    // Unlike Library.deploy(), it allows to detect that the transaction was replaced
+    const transaction = await deployer.sendTransaction({
+        ...await Library.getDeployTransaction(),
+        "nonce": nonceProvider.reserveNonce()
+    });
+    const receipt = await waitForTransaction(transaction);
+    return receipt.contractAddress!;
 };
 
 export const  deployLibrariesSequential = async (
@@ -31,38 +36,10 @@ export const  deployLibrariesSequential = async (
     const libraries = new Map<string, string>();
 
     for (const lib of libraryNames){
-        // Parallelization can't occur in testing environment (no mempool for transactions)
+        // Each library must be mined before the next one is sent
         // eslint-disable-next-line no-await-in-loop
         libraries.set(lib, await deployLibrary(lib, initializedNonceProvider));
     }
-    return libraries;
-};
-
-export const deployLibraries = async (
-    libraryNames: string[],
-    nonceProvider?: NonceProvider
-) => {
-    const [deployer] = await ethers.getSigners();
-    const initializedNonceProvider = nonceProvider ??
-         await NonceProvider.createForWallet(deployer);
-    const libraries = new Map<string, string>();
-
-    (await Promise.all(libraryNames.map((libraryName) => (async () => [
-        libraryName,
-        await deployLibrary(
-            libraryName,
-            initializedNonceProvider
-        )
-    ])()))).forEach(([
-        libraryName,
-        libraryAddress
-    ]) => {
-        libraries.set(
-            libraryName,
-            libraryAddress
-        );
-    });
-
     return libraries;
 };
 
@@ -129,23 +106,6 @@ const getLibraryArtifacts = async (libraries: Map<string, string>) => {
     return libraryArtifacts;
 };
 
-export const deployLibrariesByChainId = async (
-    libraryNames: string[],
-    nonceProvider?: NonceProvider
-) => {
-    let isDevNetwork = false;
-    try {
-        isDevNetwork = await isDevelopmentNetwork(ethers.provider);
-    }
-    catch {
-        console.error("Could not get web3_clientVersion. Assuming production network.");
-    }
-    if (isDevNetwork) {
-        return await deployLibrariesSequential(libraryNames, nonceProvider);
-    }
-    return await deployLibraries(libraryNames, nonceProvider);
-};
-
 export const getContractFactory = async (contract: string) => {
     const {linkReferences} = await artifacts.readArtifact(contract);
     if (!Object.keys(linkReferences).length) {
@@ -154,9 +114,7 @@ export const getContractFactory = async (contract: string) => {
 
     const libraryNames = getLibrariesNames(linkReferences);
 
-    const libraries = await deployLibrariesByChainId(
-        libraryNames
-    );
+    const libraries = await deployLibrariesSequential(libraryNames);
 
     const libraryArtifacts = await getLibraryArtifacts(libraries);
 

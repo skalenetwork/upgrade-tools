@@ -1,6 +1,6 @@
 import {artifacts, ethers} from "hardhat";
 import {
-    deployLibrariesByChainId,
+    deployLibrariesSequential,
     getManifestFile
 } from "./deploy";
 import {LinkReferences} from "hardhat/types";
@@ -126,7 +126,7 @@ export const getContractFactoryAndUpdateManifest = async (
         manifest,
         linkReferences
     );
-    const libraries = await deployLibrariesByChainId(
+    const libraries = await deployLibrariesSequential(
         librariesToUpgrade,
         nonceProvider
     );

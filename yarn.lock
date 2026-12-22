@@ -2161,6 +2161,7 @@ __metadata:
     "@typescript-eslint/eslint-plugin": "npm:^7.0.0"
     "@typescript-eslint/parser": "npm:^6.6.0"
     axios: "npm:^1.4.0"
+    chalk: "npm:^4.1.2"
     cspell: "npm:^8.8.3"
     eslint: "npm:^8.15.0"
     ethereumjs-util: "npm:^7.1.4"
@@ -3619,7 +3620,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"chalk@npm:^4.0.0, chalk@npm:^4.1.0":
+"chalk@npm:^4.0.0, chalk@npm:^4.1.0, chalk@npm:^4.1.2":
   version: 4.1.2
   resolution: "chalk@npm:4.1.2"
   dependencies:

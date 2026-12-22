@@ -48,6 +48,7 @@
     "@skalenetwork/skale-contracts-ethers-v6": "^2.0.0-develop.7",
     "@types/mocha": "^9.1.0",
     "axios": "^1.4.0",
+    "chalk": "^4.1.2",
     "ethereumjs-util": "^7.1.4",
     "hardhat": "^2.9.9",
     "semaphore-async-await": "^1.5.1"
