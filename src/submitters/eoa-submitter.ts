@@ -1,6 +1,7 @@
 import {Submitter} from "./submitter";
 import {Transaction} from "ethers";
 import {ethers} from "hardhat";
+import {waitForTransaction} from "../transactions";
 
 
 export class EoaSubmitter extends Submitter {
@@ -18,12 +19,12 @@ export class EoaSubmitter extends Submitter {
          */
         for (const tx of transactions) {
             /* eslint-disable no-await-in-loop */
-            const receipt = await (await deployer.sendTransaction({
+            const receipt = await waitForTransaction(await deployer.sendTransaction({
                 data: tx.data,
                 to: tx.to,
                 value: tx.value
-            })).wait();
-            console.log(`Sent transaction with hash: ${receipt?.hash}`);
+            }));
+            console.log(`Sent transaction with hash: ${receipt.hash}`);
         }
 
         console.log("All transactions sent and confirmed");
