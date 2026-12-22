@@ -62,14 +62,7 @@ const handleWaitError = (error: unknown, transaction: TransactionResponse) => {
 };
 
 export const waitForTransaction = async (transaction: TransactionResponse) => {
-    /*
-     * If the transaction is replaced (for example, sped up from a wallet),
-     * ethers looks for the replacement starting from a given block.
-     * Contract deployments don't have this block set, so it is set here
-     */
-    const currentBlock = await transaction.provider.getBlockNumber();
     const receipt = await transaction.
-        replaceableTransaction(currentBlock).
         wait(requiredConfirmations, getTransactionTimeout()).
         catch((error) => handleWaitError(error, transaction));
     if (!receipt) {

@@ -15,11 +15,15 @@ const deployLibrary = async (
     libraryName: string,
     nonceProvider: NonceProvider
 ) => {
+    const [deployer] = await ethers.getSigners();
     const Library = await ethers.getContractFactory(libraryName);
-    const library = await Library.
-        deploy({"nonce": nonceProvider.reserveNonce()});
-    await waitForTransaction(library.deploymentTransaction()!);
-    return await library.getAddress();
+    // Unlike Library.deploy(), it allows to detect that the transaction was replaced
+    const transaction = await deployer.sendTransaction({
+        ...await Library.getDeployTransaction(),
+        "nonce": nonceProvider.reserveNonce()
+    });
+    const receipt = await waitForTransaction(transaction);
+    return receipt.contractAddress!;
 };
 
 export const  deployLibrariesSequential = async (
