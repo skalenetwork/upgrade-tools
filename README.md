@@ -77,11 +77,3 @@ initialize = () => { return Promise.resolve() };
 
 - `deployNewContracts` is called before proxies upgrade and is used to deploy new instances
 - `initialize` is called after proxies upgrade and is used to send initializing transactions
-
-### Deployment of libraries
-
-Libraries are deployed one by one.
-
-If the deployer has pending transactions, the script waits for them before sending new ones. Otherwise it would replace them.
-
-Set the `TRANSACTION_TIMEOUT_MINUTES` environment variable to change how long to wait for a transaction to be mined. The default value is 10.
